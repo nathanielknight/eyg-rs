@@ -1,6 +1,20 @@
-[package]
-name = "eyg-rs"
+[workspace]
+resolver = "2"
+members = [
+    "crates/eyg-ir",
+    "crates/eyg-interpreter",
+    "crates/eyg-cli",
+]
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
 
-[dependencies]
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["unbounded_depth"] }
+serde_stacker = "0.1"
+thiserror = "2"
+unicode-segmentation = "1"
+eyg-ir = { path = "crates/eyg-ir" }
+eyg-interpreter = { path = "crates/eyg-interpreter" }
