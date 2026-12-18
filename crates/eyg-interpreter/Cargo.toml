@@ -1,0 +1,17 @@
+[package]
+name = "eyg-interpreter"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+eyg-ir = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+unicode-segmentation = { workspace = true }
+
+[dev-dependencies]
+criterion = { version = "0.5", default-features = false }
+
+[[bench]]
+name = "interpreter"
+harness = false

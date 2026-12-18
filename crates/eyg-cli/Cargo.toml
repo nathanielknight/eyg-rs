@@ -1,0 +1,13 @@
+[package]
+name = "eyg-cli"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "eyg-rs"
+path = "src/main.rs"
+
+[dependencies]
+eyg-ir = { workspace = true }
+eyg-interpreter = { workspace = true }
+serde_json = { workspace = true }
