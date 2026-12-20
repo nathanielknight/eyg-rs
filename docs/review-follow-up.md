@@ -107,11 +107,26 @@ effects 13.5ms. These are not stable performance baselines. Run the default
 longer benchmark before making optimization decisions. Criterion writes reports
 under `target/criterion`; no performance gates or CI configuration were changed.
 
+## Upstream spec checks
+
+Run from the repository root. The checkout stays in the ignored `tmp/` directory.
+
+```sh
+./scripts/fetch-specs.sh
+cargo run --locked -p eyg-interpreter --example check_specs -- tmp/eyg-lang/spec
+```
+
+This revision has 107 evaluation cases. The runner compares results and breaks,
+checks each effect label and payload in order, and resumes with the supplied reply.
+It also decodes all 21 IR inputs. CID hashing remains deferred per `ARCHITECTURE.md`.
+
+Binary results use DAG-JSON objects such as `{"binary":{"/":{"bytes":"/w"}}}`.
+The decoder also accepts legacy byte arrays. The new `base64` dependency provides
+standard unpadded encoding and strict decoding, including validation of unused
+bits in the last character.
+
 ## Still outstanding / blocked
 
-- `spec/evaluation/*.json` and `ir_suite.json` are absent from this checkout and
-  were not found in the local home tree. Supply the pinned suites and harness
-  before full conformance can be verified. No spec files or harness were changed.
 - The oracle's broader computer harness also contains Random, Flip, DecodeJSON,
   EYGParse, Fetch, CreateKey, Hash, and Sign. These remain unhandled rather than
   providing guessed semantics. Network/crypto implementations need dependency

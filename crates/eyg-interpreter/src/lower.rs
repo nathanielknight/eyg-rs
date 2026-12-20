@@ -31,6 +31,7 @@ pub enum BuiltinId {
     StringFromBinary,
     BinaryFromIntegers,
     BinarySize,
+    BinaryCompare,
     BinaryConcat,
     BinaryFold,
     ListPop,
@@ -64,6 +65,7 @@ impl BuiltinId {
             "string_from_binary" => Some(Self::StringFromBinary),
             "binary_from_integers" => Some(Self::BinaryFromIntegers),
             "binary_size" => Some(Self::BinarySize),
+            "binary_compare" => Some(Self::BinaryCompare),
             "binary_concat" => Some(Self::BinaryConcat),
             "binary_fold" => Some(Self::BinaryFold),
             "list_pop" => Some(Self::ListPop),
@@ -98,6 +100,7 @@ impl BuiltinId {
             Self::StringFromBinary => "string_from_binary",
             Self::BinaryFromIntegers => "binary_from_integers",
             Self::BinarySize => "binary_size",
+            Self::BinaryCompare => "binary_compare",
             Self::BinaryConcat => "binary_concat",
             Self::BinaryFold => "binary_fold",
             Self::ListPop => "list_pop",
@@ -132,6 +135,7 @@ impl BuiltinId {
             | Self::StringSplitOnce
             | Self::StringStartsWith
             | Self::StringEndsWith
+            | Self::BinaryCompare
             | Self::BinaryConcat => 2,
 
             Self::StringReplace | Self::BinaryFold | Self::ListFold => 3,
@@ -363,7 +367,9 @@ impl Lowerer {
             }
             Expr::Vacant => self.push(Node::Vacant),
             Expr::Reference(cid) => self.push(Node::Reference(cid.clone())),
-            Expr::Release { package, release } => self.push(Node::Release {
+            Expr::Release {
+                package, release, ..
+            } => self.push(Node::Release {
                 package: package.clone(),
                 release: *release,
             }),

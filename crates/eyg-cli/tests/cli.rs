@@ -80,6 +80,6 @@ fn file_input_leaves_stdin_available_and_normalizes_invalid_utf8() {
     assert!(
         String::from_utf8(result.stderr)
             .unwrap()
-            .contains(r#"{"binary":[239,191,189]}"#)
+            .contains(r#"{"binary":{"/":{"bytes":"77+9"}}}"#)
     );
 }
