@@ -120,10 +120,13 @@ pub fn eval_builtin_2(
                 ))
             }
         }
-        BuiltinId::IntCompare => {
-            let x = expect_int(&a)?;
-            let y = expect_int(&b)?;
-            let sym = match x.cmp(&y) {
+        BuiltinId::IntCompare | BuiltinId::BinaryCompare => {
+            let order = if id == BuiltinId::IntCompare {
+                expect_int(&a)?.cmp(&expect_int(&b)?)
+            } else {
+                expect_binary(&a)?.cmp(expect_binary(&b)?)
+            };
+            let sym = match order {
                 Ordering::Less => interner.well_known.lt,
                 Ordering::Equal => interner.well_known.eq,
                 Ordering::Greater => interner.well_known.gt,

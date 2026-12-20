@@ -34,6 +34,7 @@ pub enum Expr {
     Release {
         package: String,
         release: Option<i64>,
+        cid: Option<String>,
     },
 }
 

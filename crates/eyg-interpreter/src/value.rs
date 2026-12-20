@@ -438,7 +438,7 @@ impl Value {
                 Work::Visit(value) => match value {
                     Value::Integer(n) => results.push(json!({"integer": n})),
                     Value::String(s) => results.push(json!({"string": s.as_ref()})),
-                    Value::Binary(b) => results.push(json!({"binary": b.as_ref()})),
+                    Value::Binary(b) => results.push(object("binary", eyg_ir::encode_bytes(b))),
                     Value::Closure(_) => results.push(json!({"closure": true})),
                     Value::Partial(_) => results.push(json!({"partial": true})),
                     Value::Continuation(_) => results.push(json!({"continuation": true})),

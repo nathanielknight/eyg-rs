@@ -402,3 +402,28 @@ fn binary_fold_uses_byte_then_accumulator_order() {
     );
     assert_eq!(eval_expr(&e).unwrap(), json!({"integer":11}));
 }
+
+#[test]
+fn binary_literals_round_trip_through_let() {
+    let ir = r#"{"0":"l","l":"x","v":{"v":{"/":{"bytes":"+/8"}},"0":"x"},"t":{"0":"v","l":"x"}}"#;
+    assert_eq!(
+        eval_json(ir).unwrap(),
+        json!({"binary":{"/":{"bytes":"+/8"}}})
+    );
+}
+
+#[test]
+fn binary_compare_orders_unsigned_bytes_and_prefixes() {
+    for (left, right, label) in [
+        (vec![], vec![], "Eq"),
+        (vec![127, 255], vec![128], "Lt"),
+        (vec![0, 1], vec![0], "Gt"),
+    ] {
+        let partial = app(Expr::Builtin("binary_compare".into()), Expr::Binary(left));
+        let expr = let_("compare", partial, app(var("compare"), Expr::Binary(right)));
+        assert_eq!(
+            eval_expr(&expr).unwrap(),
+            json!({"tagged":{"label":label,"value":{"record":{}}}})
+        );
+    }
+}

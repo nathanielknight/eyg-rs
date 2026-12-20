@@ -84,6 +84,16 @@ impl<'de> Visitor<'de> for ExprVisitor {
     where
         A: MapAccess<'de>,
     {
+        let first = map.next_key()?;
+        ExprVisitor::decode_node(map, first)
+    }
+}
+
+impl ExprVisitor {
+    fn decode_node<'de, A: MapAccess<'de>>(
+        mut map: A,
+        first: Option<String>,
+    ) -> Result<Expr, A::Error> {
         let mut tag: Option<String> = None;
         let mut label_str: Option<String> = None;
         let mut label_link: Option<String> = None;
@@ -98,7 +108,8 @@ impl<'de> Visitor<'de> for ExprVisitor {
         let mut package: Option<String> = None;
         let mut release: Option<i64> = None;
 
-        while let Some(key) = map.next_key::<String>()? {
+        let mut next = first;
+        while let Some(key) = next {
             match key.as_str() {
                 "0" => {
                     tag = Some(map.next_value::<String>()?);
@@ -138,6 +149,7 @@ impl<'de> Visitor<'de> for ExprVisitor {
                     let _: de::IgnoredAny = map.next_value()?;
                 }
             }
+            next = map.next_key()?;
         }
 
         let tag = tag.ok_or_else(|| de::Error::missing_field("0"))?;
@@ -209,6 +221,7 @@ impl<'de> Visitor<'de> for ExprVisitor {
             "@" => Ok(Expr::Release {
                 package: package.ok_or_else(|| de::Error::missing_field("p"))?,
                 release,
+                cid: label_link,
             }),
             other => Err(de::Error::custom(format!("UNKNOWN_TAG:{other}"))),
         }
@@ -304,8 +317,29 @@ impl<'de> Deserialize<'de> for VField {
                 Ok(VField::Bytes(bytes))
             }
 
-            fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
-                let expr = ExprVisitor.visit_map(map)?;
+            fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+                // A let binding and a binary both use an object under "v".
+                // Dispatch on the reserved DAG-JSON key without buffering the subtree.
+                let first = map.next_key::<String>()?;
+                if first.as_deref() == Some("/") {
+                    use base64::{Engine, engine::general_purpose::STANDARD_NO_PAD};
+
+                    #[derive(serde::Deserialize)]
+                    #[serde(deny_unknown_fields)]
+                    struct Bytes {
+                        bytes: String,
+                    }
+
+                    let data = map.next_value::<Bytes>()?;
+                    if map.next_key::<de::IgnoredAny>()?.is_some() {
+                        return Err(de::Error::custom("unexpected field in DAG-JSON bytes"));
+                    }
+                    return STANDARD_NO_PAD
+                        .decode(data.bytes)
+                        .map(VField::Bytes)
+                        .map_err(de::Error::custom);
+                }
+                let expr = ExprVisitor::decode_node(map, first)?;
                 Ok(VField::Expr(Box::new(expr)))
             }
         }
@@ -327,7 +361,21 @@ mod tests {
     }
 
     #[test]
+    fn decode_dag_bytes() {
+        for invalid in ["/w==", "a", "!!", "/x"] {
+            let node = serde_json::json!({"0":"x","v":{"/":{"bytes":invalid}}});
+            assert!(decode_json_value(&node).is_err());
+        }
+        assert_eq!(
+            decode_json(r#"{"0":"x","v":[255]}"#).unwrap(),
+            Expr::Binary(vec![255])
+        );
+    }
+
+    #[test]
     fn decode_reference_and_release() {
+        let linked = decode_json(r#"{"0":"@","p":"std","r":2,"l":{"/":"abc"}}"#).unwrap();
+        assert!(matches!(&linked, Expr::Release {cid: Some(cid), ..} if cid == "abc"));
         let e = decode_json(r##"{"0":"#","l":{"/":"bafyreig123"}}"##).unwrap();
         assert_eq!(e, Expr::Reference("bafyreig123".into()));
 
@@ -337,6 +385,7 @@ mod tests {
             Expr::Release {
                 package: "std".into(),
                 release: Some(2),
+                cid: None,
             }
         );
     }
